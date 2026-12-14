@@ -32,6 +32,7 @@ public:
 struct ChatMessage { QString role, text; };
 struct GatewayMaterial { QString name, text, approvedEndpoint; };
 struct GatewayImage { QByteArray bytes; QString mime, approvedModel, approvedEndpoint; };
+enum class GatewayOutput { Text, Plan, GoalRound, GoalControl, ReminderProposal, ConversationTitle, WorkflowStage };
 struct GatewayRequest {
     ModelRoute route;
     QVector<ChatMessage> messages;
@@ -42,6 +43,7 @@ struct GatewayRequest {
     QVector<ToolDescription> tools;
     QJsonArray continuation; // Session-verified exchanges from this run only.
     QStringList materialIds; // Agent tools receive references, never the direct-chat attachment bytes.
+    GatewayOutput output = GatewayOutput::Text;
 };
 struct GatewayReply {
     QString text;
