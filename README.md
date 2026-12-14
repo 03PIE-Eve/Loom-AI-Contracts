@@ -1,6 +1,12 @@
 # Loom AI Contracts
 
-八个独立 AI 插件共享的 C++ 接口包。版本 2.7.0 对应 Loom SDK 0.4.0 和工作台契约 7。仅用于构建，不注册插件或加载 DLL。首批预览发布后，包含工具输出约束、计划与询问的新消息结构改变了 C++ 对象布局。GatewayPort 和 SessionPort 分别使用工作台服务主版本 2 和 3，旧包混装时保持等待，避免不同版本的插件将值对象按错误的布局读取。后续扩展优先增加可选端口，改变已发布方法或参数布局时提升对应端口主版本。
+八个独立 AI 插件共享的 C++ 接口包。版本 2.8.0 对应 Loom SDK 0.4.0 和工作台契约 7。仅用于构建，不注册插件或加载 DLL。首批预览发布后，包含工具输出约束、计划与询问的新消息结构改变了 C++ 对象布局。GatewayPort 和 SessionPort 分别使用工作台服务主版本 2 和 3，旧包混装时保持等待，避免不同版本的插件将值对象按错误的布局读取。后续扩展优先增加可选端口，改变已发布方法或参数布局时提升对应端口主版本。
+
+### 目录文字与材料快照
+
+2.8 新增两个可选接口。`DirectoryReferenceSessionPort` 区分显式选定的目录和输入框中的普通文字。Files 在本地校验相对路径，Session 复核工作区后只提交原消息。目录引用不授权检索或读文件。附件仍需单独批准。
+
+`MaterialPreviewSessionPort` 返回所选会话的资料名称、标识与摘要值。按需取回快照时再次核对历史库、会话、运行、材料与摘要。无需重读磁盘上的源文件，也不把资料正文放进会话快照或交给模型。
 
 ### 工作区检索技能
 
@@ -41,4 +47,4 @@ cmake -S . -B build -G Ninja "-DCMAKE_PREFIX_PATH=$env:PLUGIN_RUNTIME_WORKBENCH_
 cmake --install build --prefix "$env:LOOM_AI_CONTRACTS"
 ```
 
-各仓独立使用 `find_package(LoomAiContracts 2.7 CONFIG REQUIRED)` 和 `LoomAi::Contracts`。服务绑定按工作区和激活代隔离。接口不返回已保存的凭据，不公开 SQLite 句柄或业务仓私有类。跨 DLL 传递的类型需要匹配工具链、运行库、Qt 和接口版本。变更已有结构布局时必须同步重建所有消费者并调整契约版本。
+各仓独立使用 `find_package(LoomAiContracts 2.8 CONFIG REQUIRED)` 和 `LoomAi::Contracts`。服务绑定按工作区和激活代隔离。接口不返回已保存的凭据，不公开 SQLite 句柄或业务仓私有类。跨 DLL 传递的类型需要匹配工具链、运行库、Qt 和接口版本。变更已有结构布局时必须同步重建所有消费者并调整契约版本。
