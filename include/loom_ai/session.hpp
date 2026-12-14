@@ -24,7 +24,7 @@ struct SessionSnapshot {
     QString selectedWorkspaceId;
 };
 // Single-use approvals. A file grant is bound to a Files-verified workspace
-// and content digest. Neither path nor contents are recovered from the UI.
+// and content digest. Session resolves the root and reads bytes through Files.
 struct SessionFile {
     QString workspaceId, rootIdentity, relativeFile;
     QByteArray digest;

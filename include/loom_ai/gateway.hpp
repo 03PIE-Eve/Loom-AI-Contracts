@@ -5,6 +5,7 @@
 #include <QVector>
 #include <functional>
 #include <memory>
+#include <optional>
 
 namespace loom_ai::ports {
 inline constexpr char modelSettingsKey[] = "loom.ai.model-settings";
@@ -28,11 +29,15 @@ public:
     virtual plugin_runtime::Task<QStringList> discover(QString endpoint, plugin_runtime::CancellationToken) = 0;
 };
 struct ChatMessage { QString role, text; };
+struct GatewayMaterial { QString name, text, approvedEndpoint; };
+struct GatewayImage { QByteArray bytes; QString mime, approvedModel, approvedEndpoint; };
 struct GatewayRequest {
     ModelRoute route;
     QVector<ChatMessage> messages;
     plugin_runtime::CancellationToken cancel;
     bool summary = false;
+    QVector<GatewayMaterial> materials;
+    std::optional<GatewayImage> image;
 };
 struct GatewayReply {
     QString text;
