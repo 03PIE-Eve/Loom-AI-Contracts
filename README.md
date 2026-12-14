@@ -1,6 +1,13 @@
 # Loom AI Contracts
 
-八个独立 AI 插件共享的 C++ 接口包。版本 2.8.0 对应 Loom SDK 0.4.0 和工作台契约 7。仅用于构建，不注册插件或加载 DLL。首批预览发布后，包含工具输出约束、计划与询问的新消息结构改变了 C++ 对象布局。GatewayPort 和 SessionPort 分别使用工作台服务主版本 2 和 3，旧包混装时保持等待，避免不同版本的插件将值对象按错误的布局读取。后续扩展优先增加可选端口，改变已发布方法或参数布局时提升对应端口主版本。
+八个独立 AI 插件共享的 C++ 接口包。版本 2.9.0 对应 Loom SDK 0.4.0 和工作台契约 7。仅用于构建，不注册插件或加载 DLL。首批预览发布后，包含工具输出约束、计划与询问的新消息结构改变了 C++ 对象布局。GatewayPort 和 SessionPort 分别使用工作台服务主版本 2 和 3，旧包混装时保持等待，避免不同版本的插件将值对象按错误的布局读取。后续扩展优先增加可选端口，改变已发布方法或参数布局时提升对应端口主版本。
+
+### 本轮文件变更和检索留存
+
+2.9 将两种授权分别放在两个可选服务中。既有 Session、Files 和 Harness 主端口的布局保持不变。
+
+- `WorkspaceReviewSessionPort` 只接受当前工作区、根目录身份与 Files 服务代次匹配的一次提交。前后快照仅用于本地比较。历史可以保留相对路径和变更计数，差异正文只在本机缓存有效期内可见。
+- `WorkspaceSearchRetentionPort` 由 Session 按正在执行的普通字面检索逐次核对回执和工件键。Harness 写入扩展命中前需取得许可。服务缺失、回执过期、技能检索和目标检索均不保留额外片段。已批准的模型输入仍受原有上限约束。
 
 ### 目录文字与材料快照
 
@@ -47,4 +54,4 @@ cmake -S . -B build -G Ninja "-DCMAKE_PREFIX_PATH=$env:PLUGIN_RUNTIME_WORKBENCH_
 cmake --install build --prefix "$env:LOOM_AI_CONTRACTS"
 ```
 
-各仓独立使用 `find_package(LoomAiContracts 2.8 CONFIG REQUIRED)` 和 `LoomAi::Contracts`。服务绑定按工作区和激活代隔离。接口不返回已保存的凭据，不公开 SQLite 句柄或业务仓私有类。跨 DLL 传递的类型需要匹配工具链、运行库、Qt 和接口版本。变更已有结构布局时必须同步重建所有消费者并调整契约版本。
+各仓独立使用 `find_package(LoomAiContracts 2.9 CONFIG REQUIRED)` 和 `LoomAi::Contracts`。服务绑定按工作区和激活代隔离。接口不返回已保存的凭据，不公开 SQLite 句柄或业务仓私有类。跨 DLL 传递的类型需要匹配工具链、运行库、Qt 和接口版本。变更已有结构布局时必须同步重建所有消费者并调整契约版本。
