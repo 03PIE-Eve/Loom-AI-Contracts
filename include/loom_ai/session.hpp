@@ -7,10 +7,19 @@ inline constexpr char sessionKey[] = "loom.ai.session";
 struct SessionRow {
     QString id, title, workspaceId;
     bool pinned = false, archived = false;
+    QString sourceConversationId;
 };
+struct SessionEvent { QString id, kind, text; };
 struct SessionTurn {
     QString runId, prompt, answer, error;
     bool running = false, cancelled = false;
+    bool agent = false;
+    QVector<SessionEvent> events;
+    // Rebuilt from the live owner's authorization only, never from an old event.
+    QString pendingActionId, pendingActionSummary;
+    QString model, endpoint, materialName;
+    QStringList references;
+    qint64 inputTokens = 0, outputTokens = 0;
 };
 struct SessionWorkspace { QString id, name, rootPath, rootIdentity; };
 struct SessionSnapshot {
@@ -22,6 +31,7 @@ struct SessionSnapshot {
     bool busy = false;
     QVector<SessionWorkspace> workspaces;
     QString selectedWorkspaceId;
+    bool agentAvailable = false;
 };
 // Single-use approvals. A file grant is bound to a Files-verified workspace
 // and content digest. Session resolves the root and reads bytes through Files.
@@ -41,6 +51,7 @@ struct SubmitIntent {
     QString workspaceId; // Optional first-turn selection.
     std::optional<SessionFile> file;
     std::optional<SessionImage> image;
+    bool agent = false; // Enhanced mode requires active Agent and Harness services.
 };
 enum class SessionAction { Select, Rename, Pin, Unpin, Archive, Restore, Search, OpenHistory,
                            Branch, CreateWorkspace, RenameWorkspace, RemoveWorkspace, Move, SetWorkspaceRoot };
@@ -61,5 +72,6 @@ public:
     virtual plugin_runtime::Task<void> command(SessionCommand) = 0;
     virtual plugin_runtime::Task<void> submit(SubmitIntent) = 0; // Settles on admission, not generation.
     virtual plugin_runtime::Task<void> cancel(QString runId) = 0;
+    virtual plugin_runtime::Task<void> answer(QString runId, QString actionId, bool allow) = 0;
 };
 }

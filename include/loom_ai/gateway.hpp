@@ -1,4 +1,5 @@
 #pragma once
+#include "ports.hpp"
 #include <plugin_runtime/instance.hpp>
 #include <QByteArray>
 #include <QStringList>
@@ -38,11 +39,15 @@ struct GatewayRequest {
     bool summary = false;
     QVector<GatewayMaterial> materials;
     std::optional<GatewayImage> image;
+    QVector<ToolDescription> tools;
+    QJsonArray continuation; // Session-verified exchanges from this run only.
+    QStringList materialIds; // Agent tools receive references, never the direct-chat attachment bytes.
 };
 struct GatewayReply {
     QString text;
     qint64 inputTokens = 0, outputTokens = 0;
     bool cancelled = false;
+    QJsonArray toolCalls;
 };
 struct TokenBudget { int promptTokens = 0, contextLimit = 0; };
 // All calls and deltas on the application thread. No callback after task settlement.
