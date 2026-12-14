@@ -10,7 +10,7 @@
 
 namespace loom_ai::ports {
 inline constexpr char modelSettingsKey[] = "loom.ai.model-settings";
-inline constexpr char gatewayKey[] = "loom.ai.gateway";
+inline const plugin_runtime::ServiceKey gatewayKey{"loom.ai.gateway", 2};
 struct ModelRoute {
     QString model, endpoint;
     bool imageInputEnabled = false;

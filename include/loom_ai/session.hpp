@@ -6,7 +6,7 @@
 #include <optional>
 
 namespace loom_ai::ports {
-inline constexpr char sessionKey[] = "loom.ai.session";
+inline const plugin_runtime::ServiceKey sessionKey{"loom.ai.session", 2};
 struct SessionRow {
     QString id, title, workspaceId;
     bool pinned = false, archived = false;
