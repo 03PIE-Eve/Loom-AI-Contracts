@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(LoomAiContracts VERSION 2.0.0 LANGUAGES CXX)
+project(LoomAiContracts VERSION 2.1.0 LANGUAGES CXX)
 include(CMakePackageConfigHelpers)
 find_package(PluginRuntime 0.4.0 EXACT CONFIG REQUIRED COMPONENTS QtPluginSdk)
 add_library(LoomAiContracts INTERFACE)
