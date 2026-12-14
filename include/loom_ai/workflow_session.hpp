@@ -5,7 +5,7 @@
 
 namespace loom_ai::ports {
 inline constexpr char sessionDetailsKey[] = "loom.ai.session.details";
-inline constexpr char workflowSessionKey[] = "loom.ai.session.workflows";
+inline constexpr char workflowSessionKey[] = "loom.ai.session.workflows.v2";
 
 struct SessionDiagnostic {
     QJsonDocument document;

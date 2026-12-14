@@ -6,7 +6,7 @@
 #include <optional>
 
 namespace loom_ai::ports {
-inline const plugin_runtime::ServiceKey sessionKey{"loom.ai.session", 2};
+inline const plugin_runtime::ServiceKey sessionKey{"loom.ai.session", 3};
 struct SessionRow {
     QString id, title, workspaceId;
     bool pinned = false, archived = false;
@@ -42,6 +42,7 @@ struct SessionSnapshot {
     bool searchAvailable = false;
     QVector<AgentPreset> presets;
     bool questionAvailable = false;
+    QByteArray historyApproval; // Non-empty when prior text requires explicit user approval.
 };
 // Single-use approvals. A file grant is bound to a Files-verified workspace
 // and content digest. Session resolves the root and reads bytes through Files.
@@ -74,6 +75,8 @@ struct SubmitIntent {
     std::optional<SessionSearch> search; // Current question only, no attachments.
     std::optional<SessionDocument> document;
     QString presetId;
+    bool currentOnly = false;
+    QByteArray historyApproval; // Only echo the reviewed snapshot for this submission.
 };
 enum class SessionAction { Select, Rename, Pin, Unpin, Archive, Restore, Search, OpenHistory,
                            Branch, CreateWorkspace, RenameWorkspace, RemoveWorkspace, Move, SetWorkspaceRoot };

@@ -4,7 +4,7 @@
 #include "workflow_template.hpp"
 
 namespace loom_ai::ports {
-inline constexpr char scheduleSessionKey[] = "loom.ai.session.schedules";
+inline constexpr char scheduleSessionKey[] = "loom.ai.session.schedules.v2";
 
 struct ScheduledWorkflowRow {
     QString id, materialName, model, status;
