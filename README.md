@@ -1,6 +1,12 @@
 # Loom AI Contracts
 
-八个独立 AI 插件共享的 C++ 接口包。版本 2.5.0 对应 Loom SDK 0.4.0 和工作台契约 7。仅用于构建，不注册插件或加载 DLL。首批预览发布后，包含工具输出约束、计划与询问的新消息结构改变了 C++ 对象布局。GatewayPort 和 SessionPort 分别使用工作台服务主版本 2 和 3，旧包混装时保持等待，避免不同版本的插件将值对象按错误的布局读取。后续扩展优先增加可选端口，改变已发布方法或参数布局时提升对应端口主版本。
+八个独立 AI 插件共享的 C++ 接口包。版本 2.6.0 对应 Loom SDK 0.4.0 和工作台契约 7。仅用于构建，不注册插件或加载 DLL。首批预览发布后，包含工具输出约束、计划与询问的新消息结构改变了 C++ 对象布局。GatewayPort 和 SessionPort 分别使用工作台服务主版本 2 和 3，旧包混装时保持等待，避免不同版本的插件将值对象按错误的布局读取。后续扩展优先增加可选端口，改变已发布方法或参数布局时提升对应端口主版本。
+
+### 自动压缩授权与计量
+
+原策略只能测量文本，无法计算当前图片或文本附件占用的预算。2.6 把授权和计量分开。Session 通过 `AutoCompactionSessionPort` 管理历史库、端点和模型对应的许可。UI 在用户确认后启用。关闭自动压缩不影响手动摘要。
+
+Compaction 的可选 `MeasuredCompactionPort` 使用本次调用内有效的计量回调。Session 按已批准的快照构造发往网关的消息，策略只接收问答文字和计量结果。当前附件参与预算但不会传给压缩策略。旧图片和附件原文不得由此重新发送。既有手动摘要接口保持不变。
 
 ### 原任务重试
 
@@ -31,4 +37,4 @@ cmake -S . -B build -G Ninja "-DCMAKE_PREFIX_PATH=$env:PLUGIN_RUNTIME_WORKBENCH_
 cmake --install build --prefix "$env:LOOM_AI_CONTRACTS"
 ```
 
-各仓独立使用 `find_package(LoomAiContracts 2.5 CONFIG REQUIRED)` 和 `LoomAi::Contracts`。服务绑定按工作区和激活代隔离。接口不返回已保存的凭据，不公开 SQLite 句柄或业务仓私有类。跨 DLL 传递的类型需要匹配工具链、运行库、Qt 和接口版本。变更已有结构布局时必须同步重建所有消费者并调整契约版本。
+各仓独立使用 `find_package(LoomAiContracts 2.6 CONFIG REQUIRED)` 和 `LoomAi::Contracts`。服务绑定按工作区和激活代隔离。接口不返回已保存的凭据，不公开 SQLite 句柄或业务仓私有类。跨 DLL 传递的类型需要匹配工具链、运行库、Qt 和接口版本。变更已有结构布局时必须同步重建所有消费者并调整契约版本。
