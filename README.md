@@ -1,8 +1,12 @@
 # Loom AI Contracts
 
-八个独立 AI 插件共享的 C++ 接口包。版本 3.0.0 仅用于构建，不注册插件或加载 DLL。[安装包配置](CMakeLists.txt)精确依赖 PluginRuntime 0.5.0，使用 Workbench SDK 2.1.0、工作台契约 8。各仓只消费安装后的接口包，按同批 SDK 重建。[迁移决策](docs/workbench8.md)
+八个独立 AI 插件与可选能力桥共享的 C++ 接口包。版本 3.1.0 仅用于构建，不注册插件或加载 DLL。[安装包配置](CMakeLists.txt)精确依赖 PluginRuntime 0.5.0，使用 Workbench SDK 2.1.0、工作台契约 8。各仓只消费安装后的接口包，按同批 SDK 重建。[迁移决策](docs/workbench8.md) · [可选平台工具端口](docs/platform-tools.md)
 
 首批预览发布后，包含工具输出约束、计划与询问的新消息结构改变了 C++ 对象布局。GatewayPort 和 SessionPort 分别使用工作台服务主版本 2 和 3，旧包混装时保持等待，避免不同版本的插件将值对象按错误的布局读取。后续扩展优先增加可选端口，改变已发布方法或参数布局时提升对应端口主版本。
+
+## 按次审批的平台工具
+
+[平台端口](docs/platform-tools.md)分别由可选桥和 Harness 提供。基础问答无需安装它们。运行时按当前服务与工具代次判断能否使用平台模式。
 
 ### 只读询问历史
 
@@ -63,6 +67,6 @@ cmake --build build/consumer
 ctest --test-dir build/consumer --no-tests=error --output-on-failure
 ```
 
-八仓使用同一安装前缀，分别以 `find_package(LoomAiContracts 3.0.0 EXACT CONFIG REQUIRED)` 引入 `LoomAi::Contracts`。
+八仓使用同一安装前缀，分别以 `find_package(LoomAiContracts 3.1.0 EXACT CONFIG REQUIRED)` 引入 `LoomAi::Contracts`。
 
 服务绑定按工作区和激活代隔离。接口不返回已保存的凭据，不公开 SQLite 句柄或业务仓私有类。跨 DLL 传递的类型需要匹配工具链、运行库、Qt 和接口版本。变更已有结构布局时必须同步重建所有消费者并调整契约版本。
