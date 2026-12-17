@@ -1,6 +1,6 @@
 # Loom AI Contracts
 
-八个独立 AI 插件共享的 C++ 接口包。版本 2.10.0 仅用于构建，不注册插件或加载 DLL。[安装包配置](CMakeLists.txt)精确依赖 PluginRuntime 0.4.0，对应 Loom 1.1.0 和工作台契约 7。Loom 2.0 使用 PluginRuntime 0.5.0 和契约 8，需先适配接口包，再重建各消费者。
+八个独立 AI 插件共享的 C++ 接口包。版本 3.0.0 仅用于构建，不注册插件或加载 DLL。[安装包配置](CMakeLists.txt)精确依赖 PluginRuntime 0.5.0，使用 Workbench SDK 2.1.0、工作台契约 8。各仓只消费安装后的接口包，按同批 SDK 重建。[迁移决策](docs/workbench8.md)
 
 首批预览发布后，包含工具输出约束、计划与询问的新消息结构改变了 C++ 对象布局。GatewayPort 和 SessionPort 分别使用工作台服务主版本 2 和 3，旧包混装时保持等待，避免不同版本的插件将值对象按错误的布局读取。后续扩展优先增加可选端口，改变已发布方法或参数布局时提升对应端口主版本。
 
@@ -51,15 +51,18 @@ Compaction 的可选 `MeasuredCompactionPort` 使用本次调用内有效的计�
 
 ### 本轮输入与历史授权
 
-节录不能隐式授权整条回答。UI 选择节录时强制只发本轮。Session 在有历史附件或图片时提供当前历史范围的摘要值，只有用户明确批准后 UI 才回传。摘要值用于避免批准后历史变化，不能取代用户确认。Session 按实际历史重新核对，不发送旧附件原件。增加这一范围改变了提交与快照结构，因此会话服务升级到主版本 3，传递提交对象的两个可选工作流端口同时更新。工作台契约仍为 7。
+节录不能隐式授权整条回答。UI 选择节录时强制只发本轮。Session 在有历史附件或图片时提供当前历史范围的摘要值，只有用户明确批准后 UI 才回传。摘要值用于避免批准后历史变化，不能取代用户确认。Session 按实际历史重新核对，不发送旧附件原件。增加这一范围改变了提交与快照结构，因此会话服务升级到主版本 3，传递提交对象的两个可选工作流端口同时更新。
 
 在配置了 MSVC、Qt 5.15.2 和 Loom SDK 的开发终端中运行
 
 ```powershell
-cmake -S . -B build -G Ninja "-DCMAKE_PREFIX_PATH=$env:PLUGIN_RUNTIME_WORKBENCH_SDK;$env:PLUGIN_RUNTIME_QT5152_ROOT"
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:PLUGIN_RUNTIME_WORKBENCH_SDK;$env:PLUGIN_RUNTIME_QT5152_ROOT"
 cmake --install build --prefix "$env:LOOM_AI_CONTRACTS"
+cmake -S tests/consumer -B build/consumer -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:LOOM_AI_CONTRACTS;$env:PLUGIN_RUNTIME_WORKBENCH_SDK;$env:PLUGIN_RUNTIME_QT5152_ROOT"
+cmake --build build/consumer
+ctest --test-dir build/consumer --no-tests=error --output-on-failure
 ```
 
-每仓按消费的端口独立声明最低版本并链接 `LoomAi::Contracts`。本批 UI 和 Session 需要 `find_package(LoomAiContracts 2.10.0 CONFIG REQUIRED)`。使用同一套头文件构建整个组合，最低兼容版本以各仓的 CMake 声明为准。
+八仓使用同一安装前缀，分别以 `find_package(LoomAiContracts 3.0.0 EXACT CONFIG REQUIRED)` 引入 `LoomAi::Contracts`。
 
 服务绑定按工作区和激活代隔离。接口不返回已保存的凭据，不公开 SQLite 句柄或业务仓私有类。跨 DLL 传递的类型需要匹配工具链、运行库、Qt 和接口版本。变更已有结构布局时必须同步重建所有消费者并调整契约版本。
