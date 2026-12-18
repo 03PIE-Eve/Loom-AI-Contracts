@@ -1,0 +1,117 @@
+name: AI contracts and native packages
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - if: github.repository != '03PIE-Eve/Loom-AI-Contracts'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: 03PIE-Eve/Loom-AI-Contracts
+          ref: v3.2.0
+          path: contracts
+          persist-credentials: false
+      - if: github.repository == '03PIE-Eve/Loom-AI-Capability-Bridge'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: 03PIE-Eve/Loom-Platform-Contracts
+          ref: 65e25a36aeb5c1dd747aa2750e38ec38f69a4a16
+          path: platform
+          persist-credentials: false
+      - name: Install the published SDK and matching toolchain
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $sdk = "$env:RUNNER_TEMP/sdk"
+          Invoke-WebRequest 'https://github.com/03PIE-Eve/Loom/releases/download/sdk-v2.2.0/Workbench-SDK-2.2.0-windows-x64.zip' -OutFile sdk.zip
+          if ((Get-FileHash sdk.zip).Hash -ine '59c174a202c4ec1e306b1c67969e3ac45f1f540639e7dd9b87a7a75d7e7bb57a') {
+            throw 'SDK digest mismatch'
+          }
+          Expand-Archive sdk.zip $sdk
+          $now = [DateTime]::UtcNow
+          Get-ChildItem $sdk -File -Recurse | Where-Object LastWriteTimeUtc -gt $now | ForEach-Object { $_.LastWriteTimeUtc = $now }
+          python -m pip install --disable-pip-version-check aqtinstall==3.3.0
+          python -m aqt install-qt windows desktop 5.15.2 win64_msvc2019_64 --outputdir "$env:RUNNER_TEMP/qt"
+          & "$sdk/share/PluginRuntime/workbench/tools/install-release-msvc.ps1" -Destination "$env:RUNNER_TEMP/vs"
+          "PLUGIN_RUNTIME_WORKBENCH_SDK=$sdk" >> $env:GITHUB_ENV
+          "PLUGIN_RUNTIME_QT5152_ROOT=$env:RUNNER_TEMP/qt/5.15.2/msvc2019_64" >> $env:GITHUB_ENV
+      - name: Test installed contracts and build offline consumers
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vs = "$env:RUNNER_TEMP/vs"
+          $sdk = $env:PLUGIN_RUNTIME_WORKBENCH_SDK
+          $qt = $env:PLUGIN_RUNTIME_QT5152_ROOT
+          $toolset = (Get-Content "$sdk/sdk-build.json" -Raw | ConvertFrom-Json).vcToolsVersion
+          Import-Module "$vs/Common7/Tools/Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -Arch amd64 -HostArch amd64 -SkipAutomaticLocation -DevCmdArguments "-vcvars_ver=$toolset"
+          if ($env:VCToolsVersion -ne $toolset) { throw 'MSVC version mismatch' }
+          $env:Path = "$qt/bin;$sdk/bin;$env:Path"
+          $env:LOOM_AI_CONTRACTS = "$env:RUNNER_TEMP/ai"
+          $own = $env:GITHUB_REPOSITORY -eq '03PIE-Eve/Loom-AI-Contracts'
+          $src = if ($own) { '.' } else { 'contracts' }
+          cmake -S $src -B contract-build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$sdk;$qt"
+          cmake --install contract-build --prefix "$env:LOOM_AI_CONTRACTS"
+          if ($own) {
+            cmake -S tests/consumer -B consumer -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:LOOM_AI_CONTRACTS;$sdk;$qt"
+            cmake --build consumer --parallel 3
+            ctest --test-dir consumer --output-on-failure --no-tests=error --output-junit "$env:RUNNER_TEMP/offline.xml"
+            return
+          }
+          if ($env:GITHUB_REPOSITORY -eq '03PIE-Eve/Loom-AI-Capability-Bridge') {
+            $env:LOOM_PLATFORM_CONTRACTS = "$env:RUNNER_TEMP/platform"
+            cmake -S platform -B platform-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+            cmake --install platform-build --prefix "$env:LOOM_PLATFORM_CONTRACTS"
+          }
+          cmake --preset msvc-release
+          cmake --build --preset msvc-release --parallel 3
+          # 只运行离线测试。模型网关和压缩插件仅检查构建与发行包。
+          $filter = switch ($env:GITHUB_REPOSITORY.Split('/')[-1]) {
+            'Loom-AI-LLM' { '' }
+            'Loom-AI-Compaction' { '' }
+            'Loom-AI-Agent' { '^loom_ai[.](agent_cleanup|agent_lifecycle)$' }
+            'Loom-AI-Session' { '^session[.](cleanup|reminders|references|workspace_reviews|history_search|platform_scope|run_diagnostics|read_artifacts|schedules)$' }
+            'Loom-AI-UI' { '^ui[.]' }
+            'Loom-AI-Harness' { '.' }
+            'Loom-AI-Tool-Files' { '.' }
+            'Loom-AI-Tool-Materials' { '.' }
+            'Loom-AI-Capability-Bridge' { '.' }
+            default { throw 'Unknown consumer' }
+          }
+          if ($filter) {
+            ctest --preset msvc-release -R $filter --no-tests=error --output-junit "$env:RUNNER_TEMP/offline.xml"
+          }
+          $dir = 'build/msvc-release'
+          $pkg = @(Get-ChildItem "$dir/*.pluginpkg")
+          $m = Get-Content "$dir/plugin-release.json" -Raw | ConvertFrom-Json
+          if ($pkg.Count -ne 1 -or $m.workbenchVersion -cne '2.2.0' -or $m.workbenchContract -isnot [string] -or
+              $m.workbenchContract -cne '9' -or $m.platform -cne 'windows-x64' -or $m.asset.name -cne $pkg[0].Name -or
+              (Get-FileHash $pkg[0].FullName).Hash -ine $m.asset.sha256) { throw 'Release manifest mismatch' }
+      - if: always() && github.repository != '03PIE-Eve/Loom-AI-LLM' && github.repository != '03PIE-Eve/Loom-AI-Compaction'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: offline-tests
+          path: ${{ runner.temp }}/offline.xml
+          if-no-files-found: error
+      - if: github.repository != '03PIE-Eve/Loom-AI-Contracts'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: plugin-release-assets
+          path: |
+            build/msvc-release/*.pluginpkg
+            build/msvc-release/plugin-release.json
+          if-no-files-found: error
+          compression-level: 0

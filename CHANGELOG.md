@@ -1,5 +1,9 @@
 # Loom AI Contracts
 
+## 3.2.0
+
+构建和消费均固定 Workbench SDK 2.2.0、工作台契约 9 和 PluginRuntime 1.0.0。AI 端口布局和服务主版本保持不变，所有原生插件应整批重建。
+
 ## 3.1.0
 
 增加可撤销的 PlatformToolsPort 和 RunToolsPort，分开管理业务审批与模型结果分享。既有八个插件的核心端口布局保持不变。
