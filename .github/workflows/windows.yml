@@ -1,6 +1,11 @@
 name: AI contracts and native packages
 on:
   workflow_call:
+    inputs:
+      contracts-revision:
+        description: Full Loom-AI-Contracts commit pinned by the calling plugin
+        required: true
+        type: string
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -20,10 +25,16 @@ jobs:
         with:
           persist-credentials: false
       - if: github.repository != '03PIE-Eve/Loom-AI-Contracts'
+        name: Require a fixed contracts revision
+        env:
+          REVISION: ${{ inputs.contracts-revision }}
+        run: |
+          if ($env:REVISION -cnotmatch '^[0-9a-f]{40}$') { throw 'Expected a full contracts commit' }
+      - if: github.repository != '03PIE-Eve/Loom-AI-Contracts'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: 03PIE-Eve/Loom-AI-Contracts
-          ref: v3.2.0
+          ref: ${{ inputs.contracts-revision }}
           path: contracts
           persist-credentials: false
       - if: github.repository == '03PIE-Eve/Loom-AI-Capability-Bridge'
@@ -37,8 +48,8 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $sdk = "$env:RUNNER_TEMP/sdk"
-          Invoke-WebRequest 'https://github.com/03PIE-Eve/Loom/releases/download/sdk-v2.2.0/Workbench-SDK-2.2.0-windows-x64.zip' -OutFile sdk.zip
-          if ((Get-FileHash sdk.zip).Hash -ine '59c174a202c4ec1e306b1c67969e3ac45f1f540639e7dd9b87a7a75d7e7bb57a') {
+          Invoke-WebRequest 'https://github.com/03PIE-Eve/Loom/releases/download/sdk-v2.2.8/Workbench-SDK-2.2.8-windows-x64.zip' -OutFile sdk.zip
+          if ((Get-FileHash sdk.zip).Hash -ine '00c5b8ee5ade81ae495ad42e70cf98dfb32547324bab1571eed00e6eb542d9fe') {
             throw 'SDK digest mismatch'
           }
           Expand-Archive sdk.zip $sdk
@@ -97,7 +108,7 @@ jobs:
           $dir = 'build/msvc-release'
           $pkg = @(Get-ChildItem "$dir/*.pluginpkg")
           $m = Get-Content "$dir/plugin-release.json" -Raw | ConvertFrom-Json
-          if ($pkg.Count -ne 1 -or $m.workbenchVersion -cne '2.2.0' -or $m.workbenchContract -isnot [string] -or
+          if ($pkg.Count -ne 1 -or $m.workbenchVersion -cne '2.2.8' -or $m.workbenchContract -isnot [string] -or
               $m.workbenchContract -cne '9' -or $m.platform -cne 'windows-x64' -or $m.asset.name -cne $pkg[0].Name -or
               (Get-FileHash $pkg[0].FullName).Hash -ine $m.asset.sha256) { throw 'Release manifest mismatch' }
       - if: always() && github.repository != '03PIE-Eve/Loom-AI-LLM' && github.repository != '03PIE-Eve/Loom-AI-Compaction'
