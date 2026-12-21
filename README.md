@@ -1,6 +1,6 @@
 # Loom AI Contracts
 
-八个独立 AI 插件与可选能力桥共享的 C++ 接口包。版本 3.2.0 仅用于构建，不注册插件或加载 DLL。[安装包配置](CMakeLists.txt)精确依赖 PluginRuntime 1.0.0，使用 Workbench SDK 2.2.0、工作台契约 9。各仓只消费安装后的接口包，按同批 SDK 重建。[迁移决策](docs/workbench9.md) · [可选平台工具端口](docs/platform-tools.md)
+八个独立 AI 插件与可选能力桥共享的 C++ 接口包。版本 3.2.0 仅用于构建，不注册插件或加载 DLL。[安装包配置](CMakeLists.txt)精确依赖 PluginRuntime 1.0.0，本轮从固定提交构建，使用 Workbench SDK 2.2.8、工作台契约 9。各仓只消费安装后的接口包，按同批 SDK 重建。[迁移决策](docs/workbench9.md) · [可选平台工具端口](docs/platform-tools.md)
 
 首批预览发布后，包含工具输出约束、计划与询问的新消息结构改变了 C++ 对象布局。GatewayPort 和 SessionPort 分别使用工作台服务主版本 2 和 3，旧包混装时保持等待，避免不同版本的插件将值对象按错误的布局读取。后续扩展优先增加可选端口，改变已发布方法或参数布局时提升对应端口主版本。
 
