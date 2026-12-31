@@ -48,8 +48,8 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $sdk = "$env:RUNNER_TEMP/sdk"
-          Invoke-WebRequest 'https://github.com/03PIE-Eve/Loom/releases/download/sdk-v2.2.8/Workbench-SDK-2.2.8-windows-x64.zip' -OutFile sdk.zip
-          if ((Get-FileHash sdk.zip).Hash -ine '00c5b8ee5ade81ae495ad42e70cf98dfb32547324bab1571eed00e6eb542d9fe') {
+          Invoke-WebRequest 'https://github.com/03PIE-Eve/Loom/releases/download/sdk-v2.2.12/Workbench-SDK-2.2.12-windows-x64.zip' -OutFile sdk.zip
+          if ((Get-FileHash sdk.zip).Hash -ine '1fc43394852c21fe02d0aa7692635e6923bfc08014f6c93b4c8a6d7733a536e0') {
             throw 'SDK digest mismatch'
           }
           Expand-Archive sdk.zip $sdk
@@ -94,7 +94,7 @@ jobs:
             'Loom-AI-LLM' { '' }
             'Loom-AI-Compaction' { '' }
             'Loom-AI-Agent' { '^loom_ai[.](agent_cleanup|agent_lifecycle)$' }
-            'Loom-AI-Session' { '^session[.](cleanup|reminders|references|workspace_reviews|history_search|platform_scope|run_diagnostics|read_artifacts|schedules)$' }
+            'Loom-AI-Session' { '^session[.]' }
             'Loom-AI-UI' { '^ui[.]' }
             'Loom-AI-Harness' { '.' }
             'Loom-AI-Tool-Files' { '.' }
@@ -108,7 +108,7 @@ jobs:
           $dir = 'build/msvc-release'
           $pkg = @(Get-ChildItem "$dir/*.pluginpkg")
           $m = Get-Content "$dir/plugin-release.json" -Raw | ConvertFrom-Json
-          if ($pkg.Count -ne 1 -or $m.workbenchVersion -cne '2.2.8' -or $m.workbenchContract -isnot [string] -or
+          if ($pkg.Count -ne 1 -or $m.workbenchVersion -cne '2.2.12' -or $m.workbenchContract -isnot [string] -or
               $m.workbenchContract -cne '9' -or $m.platform -cne 'windows-x64' -or $m.asset.name -cne $pkg[0].Name -or
               (Get-FileHash $pkg[0].FullName).Hash -ine $m.asset.sha256) { throw 'Release manifest mismatch' }
       - if: always() && github.repository != '03PIE-Eve/Loom-AI-LLM' && github.repository != '03PIE-Eve/Loom-AI-Compaction'
